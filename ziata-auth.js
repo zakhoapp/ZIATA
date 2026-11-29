@@ -53,7 +53,7 @@ window.ziataAccountDestination=accountDestination;
 async function loginTarget(){
  const dest=await accountDestination();
  const next=new URLSearchParams(location.search).get('next');
- const safeNext=next&&next.endsWith('.html')&&!next.includes('/')&&!next.includes('..');
+ const safeNext=next&&/^[a-z0-9-]+[.]html(?:[?]request=[0-9a-f-]{36})?$/i.test(next);
  return dest==='index.html'&&safeNext?next:dest;
 }
 const keys=['transactions','permits','engineers','projects','committees','letters','advances','smart-letter-notifications'];
@@ -89,7 +89,18 @@ function banner(message){let b=document.getElementById('ziata-auth-banner');if(!
 function secureLinks(allowed){document.querySelectorAll('a[href]').forEach(a=>{const path=new URL(a.href,location.href).pathname.split('/').pop().replace(/\.html$/,'');if(keys.includes(path)&&!allowed.includes(path)){a.hidden=true;a.style.setProperty('display','none','important');a.setAttribute('aria-hidden','true')}})}
 async function init(){if(page==='login.html'){try{const ctx=await context();if(ctx.session){location.replace('/ZIATA/'+await loginTarget());}}catch(e){console.warn('Session restore unavailable',e)}return;}if(page==='register.html'||page==='reset-password.html'||page==='update-password.html')return;let ctx;try{ctx=await context()}catch(e){banner('نەشیام گرێدانێ دگەل Supabase پێک بینم. دووبارە هەوڵ بدە.');return}
 if(!ctx.session){location.replace('/ZIATA/login.html?next='+encodeURIComponent(page+location.search));return}
+if(page==='contractor-pending.html'){
+ const dest=await accountDestination();
+ if(dest!=='contractor-pending.html'){location.replace('/ZIATA/'+dest);return;}
+ const record=await sb.from('ziata_contractor_registration_requests').select('requested_company_name').eq('user_id',ctx.session.user.id).maybeSingle();
+ if(!record.error&&record.data){const target=document.getElementById('requested-company');if(target)target.textContent=record.data.requested_company_name;}
+ document.getElementById('pending-refresh')?.addEventListener('click',()=>location.reload());
+ document.getElementById('pending-logout')?.addEventListener('click',window.ziataLogout);
+ return;
+}
+
 if(!ctx.profile||ctx.profile.status!=='approved'){if(page!=='pending.html'){const dest=await accountDestination();location.replace('/ZIATA/'+dest)}return}
+if(page==='index.html'){const dest=await accountDestination();if(dest==='contractor-portal.html'){location.replace('/ZIATA/'+dest);return}}
 if(page==='pending.html'){location.replace('/ZIATA/index.html');return}
 const module=page.replace(/\.html$/,'');if(module==='committees'&&!ctx.profile.is_admin&&!ctx.committeeViewer){location.replace('/ZIATA/my-professional-profile.html');return}if(keys.includes(module)&&!ctx.allowed.includes(module)&&!(module==='committees'&&ctx.committeeViewer)){location.replace('/ZIATA/index.html');return}
 document.documentElement.dataset.ziRole=ctx.profile.is_admin?'admin':'employee';secureLinks(ctx.allowed);
