@@ -44,6 +44,18 @@ window.ziataProxy = async (module, payload) => {
   return response;
 };
 
+async function accountDestination(){
+ const r=await sb.rpc('ziata_account_destination');
+ if(r.error)throw r.error;
+ return r.data||'pending.html';
+}
+window.ziataAccountDestination=accountDestination;
+async function loginTarget(){
+ const dest=await accountDestination();
+ const next=new URLSearchParams(location.search).get('next');
+ const safeNext=next&&next.endsWith('.html')&&!next.includes('/')&&!next.includes('..');
+ return dest==='index.html'&&safeNext?next:dest;
+}
 const keys=['transactions','permits','engineers','projects','committees','letters','advances','smart-letter-notifications'];
 const names=['برێڤەبرنا مامەلەیان','وەرگرتنا مۆڵەتێ','دەرکەفتنا ئەندازیاران','پولینکرنا پرۆژان','لێژنە و پرۆژە','ئەرشیفا نڤیساران','پێشینەیان','نڤیسارێن زیرەک'];
 const page=location.pathname.split('/').pop()||'index.html';
@@ -75,9 +87,9 @@ window.ziataLogout=async()=>{await sb.auth.signOut();cookie(null);location.repla
 function node(tag,attrs={},html=''){const el=document.createElement(tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);el.innerHTML=html;return el}
 function banner(message){let b=document.getElementById('ziata-auth-banner');if(!b){b=node('div',{id:'ziata-auth-banner',class:'zi-auth-banner'});document.body.prepend(b)}b.textContent=message;}
 function secureLinks(allowed){document.querySelectorAll('a[href]').forEach(a=>{const path=new URL(a.href,location.href).pathname.split('/').pop().replace(/\.html$/,'');if(keys.includes(path)&&!allowed.includes(path)){a.hidden=true;a.style.setProperty('display','none','important');a.setAttribute('aria-hidden','true')}})}
-async function init(){if(page==='login.html'){try{const ctx=await context();if(ctx.session){const next=new URLSearchParams(location.search).get('next');const safeNext=next&&/^[a-z0-9-]+\.html(?:\?request=[0-9a-f-]{36})?$/i.test(next)?next:'index.html';location.replace('/ZIATA/'+(ctx.profile?.status==='approved'?safeNext:'pending.html'));}}catch(e){console.warn('Session restore unavailable',e)}return;}if(page==='register.html'||page==='reset-password.html'||page==='update-password.html')return;let ctx;try{ctx=await context()}catch(e){banner('نەشیام گرێدانێ دگەل Supabase پێک بینم. دووبارە هەوڵ بدە.');return}
+async function init(){if(page==='login.html'){try{const ctx=await context();if(ctx.session){location.replace('/ZIATA/'+await loginTarget());}}catch(e){console.warn('Session restore unavailable',e)}return;}if(page==='register.html'||page==='reset-password.html'||page==='update-password.html')return;let ctx;try{ctx=await context()}catch(e){banner('نەشیام گرێدانێ دگەل Supabase پێک بینم. دووبارە هەوڵ بدە.');return}
 if(!ctx.session){location.replace('/ZIATA/login.html?next='+encodeURIComponent(page+location.search));return}
-if(!ctx.profile||ctx.profile.status!=='approved'){if(page!=='pending.html')location.replace('/ZIATA/pending.html');return}
+if(!ctx.profile||ctx.profile.status!=='approved'){if(page!=='pending.html'){const dest=await accountDestination();location.replace('/ZIATA/'+dest)}return}
 if(page==='pending.html'){location.replace('/ZIATA/index.html');return}
 const module=page.replace(/\.html$/,'');if(module==='committees'&&!ctx.profile.is_admin&&!ctx.committeeViewer){location.replace('/ZIATA/my-professional-profile.html');return}if(keys.includes(module)&&!ctx.allowed.includes(module)&&!(module==='committees'&&ctx.committeeViewer)){location.replace('/ZIATA/index.html');return}
 document.documentElement.dataset.ziRole=ctx.profile.is_admin?'admin':'employee';secureLinks(ctx.allowed);
@@ -125,8 +137,21 @@ window.dispatchEvent(new CustomEvent('ziata-ready',{detail:ctx}));
 if(ctx.profile.avatar_path){sb.storage.from('avatars').createSignedUrl(ctx.profile.avatar_path,3600).then(({data:avatar})=>{if(avatar?.signedUrl){const img=document.createElement('img');img.src=avatar.signedUrl;img.alt='وێنەیێ پروفایلێ';bar.querySelector('.zi-avatar-small').replaceChildren(img)}}).catch(e=>console.warn('Avatar unavailable',e));}bar.querySelector('#zi-logout').onclick=window.ziataLogout;
 }
 async function submitAuth(form,mode){const msg=form.querySelector('[role="alert"]');const btn=form.querySelector('button[type="submit"]');msg.textContent='';btn.disabled=true;try{const email=form.email.value.trim(),password=form.password.value;
-if(mode==='register'){const name=form.full_name.value.trim();if(name.length<2)throw Error('ناڤێ تە زۆر کورتە');const {error}=await sb.auth.signUp({email,password,options:{data:{full_name:name},emailRedirectTo:location.origin+'/ZIATA/login.html'}});if(error)throw error;msg.textContent='حساب هاتە دروستکرن. ئەگەر ئیمەیلێ پشتڕاستکرنێ هات، وێ پشتڕاست بکە. پاشی چاوەڕێی پەسەندکرنا رێڤەبەری بە.';form.reset();}
-else{const {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;await session();location.replace('/ZIATA/index.html')}}catch(e){msg.textContent=e.message||'خەلەتی چێبوو'}finally{btn.disabled=false}}
+if(mode==='register'){
+ const name=form.elements.full_name.value.trim();
+ if(name.length<2)throw Error('ناڤێ تە زۆر کورتە');
+ const type=form.elements.account_type?.value||'employee';
+ const company=type==='contractor'?(form.elements.company_name?.value||'').trim():'';
+ if(type==='contractor'&&company.length<2)throw Error('ناڤێ کومپانیێ بنڤیسە');
+ const data={full_name:name,account_type:type};
+ if(type==='contractor')data.company_name=company;
+ const {error}=await sb.auth.signUp({email,password,options:{data,emailRedirectTo:location.origin+'/ZIATA/login.html'}});
+ if(error)throw error;
+ msg.textContent=type==='contractor'?'داخوازا کومپانیێ هاتە تۆمارکرن. پشتی پشتڕاستکرنا ئیمەیلێ، ئەدمین دێ کومپانیێ ب ئەکاونتێ تە گرێدەت.':'ئەکاونتا فەرمانبەری هاتە دروستکرن. ئیمەیلێ پشتڕاست بکە و چاوەڕێی پەسەندکرنا رێڤەبەری بە.';
+ form.reset();
+ document.getElementById('company-section')?.setAttribute('hidden','');
+}
+else{const {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;await session();location.replace('/ZIATA/'+await loginTarget())}}catch(e){msg.textContent=e.message||'خەلەتی چێبوو'}finally{btn.disabled=false}}
 window.ziataAuthSubmit=submitAuth;
 window.ziataNames=Object.fromEntries(keys.map((k,i)=>[k,names[i]]));
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
