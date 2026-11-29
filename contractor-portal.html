@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ku" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102b49"><title>ZIATA | پرۆژەیێن کومپانیێ</title><link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="ziata-contractor.css?v=1"></head>
+<body><header class="c-head"><div class="c-head-inner"><a class="c-brand" href="contractor-portal.html"><img src="logo.webp" alt="ZIATA"><span><strong>ZIATA | پۆرتالا کومپانیان</strong><small>ئیدارا سەربەخۆ یا زاخۆ — کاروبارێن تەکنیکی</small></span></a><button class="c-toplink" id="logout" style="background:transparent">چوونا دەرڤە</button></div></header>
+<main class="c-main">
+<section class="c-card"><p class="c-eyebrow">CONTRACTOR DASHBOARD</p><h1 id="welcome">ب خێر هاتی بۆ پۆرتالا کومپانیێ</h1><p class="c-muted">بتنێ پرۆژەیێن گرێدای کومپانیا تە دهێنە پیشاندان.</p><p id="status" class="c-note" role="status">زانیاری دهێنە بارکرن…</p></section>
+<section class="c-grid" aria-label="بەشێن پۆرتالێ">
+<a class="c-feature" href="#projects" id="projects-link"><span style="font-size:30px">🏗️</span><strong>پرۆژەیێن من</strong><small>پرۆژەیێن کومپانیێ و زانیاریێن گرێبەستێ</small><span class="c-badge">چالاک</span></a>
+<div class="c-feature c-coming" aria-disabled="true"><span style="font-size:30px">📨</span><strong>نڤیسارێن من</strong><small>چاڤدێریا قوناغ و بەشێن نڤیساران</small><span class="c-badge off">ل ڤان نێزیکان</span></div>
+</section>
+<section id="projects" class="c-card" style="margin-top:20px"><div class="c-section-title"><div><h2>پرۆژەیێن کومپانیێ</h2><p class="c-muted" style="margin:0">زانیاری ژ داتابەیسێ فەرمی یێ ZIATA</p></div><button id="refresh" class="c-button secondary">↻ نویکرن</button></div>
+<div class="c-grid" style="margin-bottom:18px"><div class="c-stat"><strong id="count">—</strong><small>ژمارا پرۆژان</small></div><div class="c-stat"><strong id="total">—</strong><small>کۆیێ نرخێ گرێبەستان (IQD) — بتنێ نرخێن تۆمارکری</small></div></div>
+<label for="search" class="c-muted">گەریان ل پرۆژەیێن من</label><input id="search" class="c-input" type="search" placeholder="ناڤ، کۆد، قەزا یان کەرتێ پرۆژەیێ" style="margin:7px 0 18px">
+<div id="projects-list" class="c-projects"></div><p id="empty" class="c-muted" hidden>چ پرۆژەیەک نەهاتە دیتن.</p></section>
+</main><footer class="c-foot">System Developed by: Eng. Sadeq Peero — Zakho Independent Administration – Media</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="ziata-supabase-config.js"></script>
+<script>
+(function(){
+'use strict';
+const cfg=window.ZIATA_SUPABASE,sb=window.supabase.createClient(cfg.url,cfg.key);
+const $=id=>document.getElementById(id),state={projects:[]};
+const fmt=n=>n==null?'—':new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(Number(n));
+function item(tag,text,className){const e=document.createElement(tag);if(text!=null)e.textContent=String(text);if(className)e.className=className;return e}
+function field(dl,label,value){const d=document.createElement('div');d.append(item('dt',label),item('dd',value??'—'));dl.append(d)}
+function render(){
+ const q=$('search').value.trim().toLocaleLowerCase(),rows=state.projects.filter(p=>[p.project_name,p.project_code,p.district,p.subdistrict,p.sector,p.project_type].some(s=>String(s??'').toLocaleLowerCase().includes(q)));
+ const root=$('projects-list');root.replaceChildren();$('empty').hidden=rows.length!==0;
+ for(const p of rows){
+  const card=item('article',null,'c-project');card.append(item('span',p.project_type||'پرۆژە','c-badge'),item('h3',p.project_name||'بێ ناڤ'));
+  const dl=document.createElement('dl');
+  field(dl,'کۆدێ پرۆژەیێ',p.project_code);field(dl,'قەزا',p.district);field(dl,'ناحیە',p.subdistrict);field(dl,'کەرت',p.sector);field(dl,'نرخێ گرێبەستێ',p.contract_amount==null?'نەهاتیە تۆمارکرن':fmt(p.contract_amount)+' IQD');field(dl,'جۆر',p.project_type);
+  card.append(dl);root.append(card);
+ }
+}
+async function load(){
+ $('status').textContent='زانیاری دهێنە بارکرن…';
+ try{
+  const a=await sb.auth.getUser();if(a.error||!a.data.user){location.replace('contractor-login.html');return}
+  const uid=a.data.user.id, m=await sb.from('ziata_contractor_memberships').select('company_id,enabled').eq('user_id',uid).maybeSingle();
+  if(m.error)throw m.error;
+  if(!m.data||!m.data.enabled){$('projects').hidden=true;throw Error('دەستهەلاتا ڤی ئەکاونتی بۆ پۆرتالا کومپانیان نەهاتیە چالاککرن.')}
+  const c=await sb.from('ziata_contractor_companies').select('display_name').eq('id',m.data.company_id).maybeSingle();
+  if(c.error)throw c.error;
+  if(!c.data){$('projects').hidden=true;throw Error('کومپانی یا راگرتی یان نەهاتیە دیتن.')}
+  $('projects').hidden=false;$('welcome').textContent='ب خێر هاتی — '+c.data.display_name;
+  const r=await sb.rpc('ziata_contractor_my_projects');if(r.error)throw r.error;
+  state.projects=r.data||[];$('count').textContent=fmt(state.projects.length);
+  const amounts=state.projects.map(p=>p.contract_amount).filter(n=>n!==null&&n!==undefined);
+  $('total').textContent=amounts.length?fmt(amounts.reduce((a,b)=>a+Number(b),0)):'—';
+  $('status').textContent=state.projects.length?'زانیاریێن پرۆژان ب سەرکەفتی هاتنە بارکرن.':'هێشتا چ پرۆژە ب ڤێ کومپانیێ ڤە نەهاتیە گرێدان.';
+  render();
+ }catch(e){$('status').textContent=e.message||'خەلەتیەک د بارکرنێ دا چێبوو';$('status').className='c-error';$('projects-list').replaceChildren()}
+}
+$('search').addEventListener('input',render);$('refresh').addEventListener('click',load);
+$('logout').addEventListener('click',async()=>{await sb.auth.signOut();location.replace('contractor-login.html')});
+load();
+})();
+</script></body></html>
