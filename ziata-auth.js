@@ -160,6 +160,8 @@ if(mode==='register'){
  if(error)throw error;
  msg.textContent=type==='contractor'?'داخوازا کومپانیێ هاتە تۆمارکرن. پشتی پشتڕاستکرنا ئیمەیلێ، ئەدمین دێ کومپانیێ ب ئەکاونتێ تە گرێدەت.':'ئەکاونتا فەرمانبەری هاتە دروستکرن. ئیمەیلێ پشتڕاست بکە و چاوەڕێی پەسەندکرنا رێڤەبەری بە.';
  form.reset();
+ const companyField=form.elements.company_name;
+ if(companyField)companyField.required=false;
  document.getElementById('company-section')?.setAttribute('hidden','');
 }
 else{const {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;await session();location.replace('/ZIATA/'+await loginTarget())}}catch(e){msg.textContent=e.message||'خەلەتی چێبوو'}finally{btn.disabled=false}}
