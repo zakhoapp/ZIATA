@@ -1,0 +1,27 @@
+
+:root{--navy:#102b49;--navy2:#1c496d;--gold:#c5a56a;--ink:#17334d;--muted:#6b7e90;--line:#dae5ef;--bg:#f2f6fb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.8 "Vazirmatn","Noto Sans Arabic",Tahoma,Arial,sans-serif}
+a{color:var(--navy2);text-decoration:none}button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.6;cursor:wait}
+.c-head{background:linear-gradient(120deg,#0c2948,#214e73);color:#fff;border-bottom:4px solid var(--gold)}
+.c-head-inner{max-width:1120px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:18px 22px}
+.c-brand{display:flex;align-items:center;gap:12px;color:#fff}.c-brand img{width:56px;height:56px;object-fit:contain}.c-brand strong{display:block;font-size:20px;line-height:1.3}.c-brand small{display:block;color:#d3e0ec;font-size:12px}
+.c-toplink{color:#fff;border:1px solid #ffffff66;padding:7px 15px;border-radius:10px}
+.c-main{max-width:1120px;margin:28px auto;padding:0 22px 30px}.c-card{background:white;border:1px solid var(--line);border-radius:17px;padding:24px;box-shadow:0 8px 32px #102f5110;margin-bottom:18px}
+.c-card h1,.c-card h2{margin:0 0 8px;font-size:23px}.c-muted{color:var(--muted)}.c-eyebrow{font-size:11px;font-weight:800;letter-spacing:1px;color:#9ab4ca}
+.c-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.c-stat{border:1px solid var(--line);padding:22px;border-radius:14px;background:#fff}
+.c-stat strong{font-size:30px;display:block;color:#1f5d8b}.c-stat small{display:block;color:var(--muted)}
+.c-grid .c-feature{display:block;background:#fff;border:1px solid var(--line);border-radius:15px;padding:24px;min-height:135px}
+.c-feature strong{display:block;font-size:21px}.c-feature small{color:var(--muted)}
+.c-coming{opacity:.67}.c-badge{display:inline-block;border-radius:100px;background:#e8f2fa;color:#24577e;padding:3px 12px;font-size:12px;font-weight:700}.c-badge.off{background:#f0f1f4;color:#677787}
+.c-toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}.c-input{min-height:45px;min-width:180px;width:100%;border:1px solid #cbd8e6;border-radius:10px;background:#fff;padding:10px 13px;color:var(--ink)}
+.c-input:focus{outline:2px solid #8cb6d8}.c-button{display:inline-block;color:white;background:#1c527c;border:none;border-radius:10px;padding:10px 18px;font-weight:700}
+.c-button.secondary{background:#ecf3f9;color:#214e73;border:1px solid #cbd8e6}.c-button.danger{background:#a64145}
+.c-form{display:grid;gap:12px}.c-form label{font-size:13px;font-weight:700}.c-form input,.c-form select{display:block;margin-top:5px}
+.c-auth{max-width:465px;margin:55px auto;padding:0 16px}.c-auth .c-card{padding:30px}.c-note{border-radius:10px;padding:11px 14px;background:#edf5fc;color:#285c7b}
+.c-error{background:#fff0f0;color:#962b35;border-radius:10px;padding:11px 14px}.c-error:empty,.c-note:empty{display:none}
+.c-projects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.c-project{background:white;border:1px solid var(--line);border-radius:15px;padding:19px}
+.c-project h3{font-size:17px;margin:0 0 6px;overflow-wrap:anywhere}.c-project dl{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0 0}.c-project dt{color:var(--muted);font-size:12px}.c-project dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+.c-section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.c-table-wrap{overflow:auto}.c-table{width:100%;border-collapse:collapse;min-width:700px}.c-table th,.c-table td{padding:12px;text-align:right;border-bottom:1px solid #e7edf3}.c-table th{color:#5b7085;background:#f4f7fa;font-size:13px}.c-table td{font-size:13px}
+.c-foot{padding:24px;text-align:center;color:#8594a3;font-size:12px}.c-small{font-size:12px}.c-actions{display:flex;flex-wrap:wrap;align-items:end;gap:12px}
+@media(max-width:700px){.c-grid,.c-projects{grid-template-columns:1fr}.c-main{margin:16px auto;padding:0 12px}.c-card{padding:16px}.c-head-inner{padding:12px}.c-brand strong{font-size:15px}.c-brand img{height:43px;width:43px}.c-toplink{font-size:12px}.c-project dl{gap:7px}}
