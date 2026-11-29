@@ -5,6 +5,7 @@
 <main class="c-main"><section class="c-card"><p class="c-eyebrow">ZIATA — CONTRACTOR ADMINISTRATION</p><h1>برێڤەبرنا کومپانیێن بەلێندەراتی</h1><p class="c-muted">گرێدانا ئەکاونتێن رێپێدای ب ناڤێ کومپانیا هەبووی د داتابەیسێ پرۆژان دا.</p><p id="msg" role="status" class="c-note">دەستهەلات دهێتە پشکنین…</p></section>
 <div id="app" hidden>
 <section class="c-grid"><div class="c-stat"><strong id="company-count">—</strong><small>کومپانیێن تۆمارکری</small></div><div class="c-stat"><strong id="member-count">—</strong><small>ئەکاونتێن گرێدای</small></div></section>
+<section class="c-card" style="margin-top:19px"><div class="c-section-title"><h2>داخوازێن نوی یێن کومپانیان</h2><span class="c-badge" id="pending-count">0</span></div><p class="c-muted">ناڤێ کومپانیێ ژ لاپەرا تۆمارکرنێ دهێتە وەرگرتن. ئەدمین پێدڤیە ناڤێ کومپانیێ ل داتابەیسێ پرۆژان پشتڕاست بکەت.</p><div class="c-table-wrap"><table class="c-table"><thead><tr><th>داخوازکار</th><th>ناڤێ کومپانیا داخوازکری</th><th>رۆژا تۆمارکرنێ</th><th>کردار</th></tr></thead><tbody id="pending-requests-body"></tbody></table></div></section>
 <section class="c-card" style="margin-top:19px"><h2>گرێدانا ئەکاونتێ ب کومپانیێ</h2><p class="c-muted">ئەکاونت پێدڤیە بەری نوکە ل Supabase تۆمار بیت. ئەکاونتێن چاوەڕێی ژی دکارن بهێنە گرێدان؛ بەشێ فەرمانبەران ب وی ڤە ناهێتە چالاککرن.</p>
 <form id="assign-form" class="c-form"><div class="c-grid"><label>هەلبژارتنا ئەکاونتی<select id="user-select" class="c-input" required><option value="">ئەکاونتەکێ هەلبژێرە</option></select></label><label>هەلبژارتنا کومپانیێ<select id="company-select" class="c-input" required><option value="">کومپانیەکێ هەلبژێرە</option></select></label></div>
 <button type="submit" class="c-button">پاراستنا گرێدانێ</button></form></section>
@@ -20,7 +21,7 @@
 (function(){
 'use strict';
 const cfg=window.ZIATA_SUPABASE,sb=window.supabase.createClient(cfg.url,cfg.key),$=id=>document.getElementById(id);
-const model={companies:[],users:[],members:[],counts:new Map()};
+const model={companies:[],users:[],members:[],requests:[],counts:new Map()};
 function el(tag,text){const e=document.createElement(tag);if(text!=null)e.textContent=String(text);return e}
 function td(tr,value){tr.append(el('td',value))}
 function btn(label,handler){const b=el('button',label);b.type='button';b.className='c-button secondary';b.onclick=handler;return b}
@@ -36,13 +37,30 @@ function render(){
  const names=new Map(model.users.map(u=>[u.id,u.full_name||u.id]));
  const cmap=new Map(model.companies.map(c=>[c.id,c]));
  $('company-count').textContent=model.companies.length;$('member-count').textContent=model.members.length;
- setOptions($('user-select'),model.users.filter(u=>u.id),u=>(u.full_name||u.id)+' — '+u.status);
+ const rmap=new Map(model.requests.map(x=>[x.user_id,x.requested_company_name]));
+ setOptions($('user-select'),model.users.filter(u=>u.id),u=>(u.full_name||u.id)+' — '+u.status+(rmap.has(u.id)?' · '+rmap.get(u.id):''));
  setOptions($('company-select'),model.companies.filter(c=>c.active),c=>c.display_name);
  const q=$('filter').value.trim().toLocaleLowerCase();const ct=$('companies-body');ct.replaceChildren();
  for(const c of model.companies.filter(c=>(c.display_name+' '+c.source_company_name).toLocaleLowerCase().includes(q))){
   const tr=el('tr');td(tr,c.display_name);td(tr,c.source_company_name);td(tr,model.counts.get(c.source_company_name)||0);td(tr,c.active?'چالاک':'راگرتی');
   const cell=el('td');cell.append(btn(c.active?'راگرتن':'چالاککرن',()=>changeCompany(c,!c.active)));tr.append(cell);ct.append(tr);
  }
+ const pendingRequests=model.requests.filter(r=>!model.members.some(m=>m.user_id===r.user_id&&m.enabled));
+ $('pending-count').textContent=pendingRequests.length;
+ const pendingBody=$('pending-requests-body');pendingBody.replaceChildren();
+ for(const request of pendingRequests){
+  const tr=el('tr'),profile=model.users.find(u=>u.id===request.user_id);
+  td(tr,profile?.full_name||request.user_id);td(tr,request.requested_company_name);
+  td(tr,new Date(request.created_at).toLocaleDateString('en-GB'));
+  const actions=el('td');actions.append(btn('گرێدان',()=>{
+   $('user-select').value=request.user_id;
+   const matches=model.companies.filter(c=>c.active&&(c.source_company_name===request.requested_company_name||c.display_name===request.requested_company_name));
+   if(matches.length===1)$('company-select').value=matches[0].id;
+   $('assign-form').scrollIntoView({behavior:'smooth',block:'center'});
+  }));
+  tr.append(actions);pendingBody.append(tr);
+ }
+ if(!pendingRequests.length){const tr=el('tr');const cell=el('td','هیچ داخوازەکا چاوەڕێ نینە.');cell.colSpan=4;tr.append(cell);pendingBody.append(tr);}
  const mt=$('members-body');mt.replaceChildren();
  for(const m of model.members){const tr=el('tr');td(tr,names.get(m.user_id)||m.user_id);td(tr,cmap.get(m.company_id)?.display_name||'—');td(tr,m.enabled?'چالاک':'راگرتی');
   const cell=el('td');cell.style.whiteSpace='nowrap';cell.append(btn(m.enabled?'راگرتن':'چالاککرن',()=>changeMember(m,!m.enabled)),' ',btn('ژێبرنا گرێدانێ',()=>removeMember(m)));tr.append(cell);mt.append(tr);
@@ -54,10 +72,11 @@ async function load(){
   sb.from('ziata_contractor_companies').select('id,display_name,source_company_name,active').order('display_name'),
   sb.from('profiles').select('id,full_name,status').order('full_name'),
   sb.from('ziata_contractor_memberships').select('user_id,company_id,enabled').order('created_at',{ascending:false}),
-  sb.from('ziata_advance_projects').select('company').range(0,999)
+  sb.from('ziata_advance_projects').select('company').range(0,999),
+  sb.from('ziata_contractor_registration_requests').select('user_id,requested_company_name,created_at').order('created_at',{ascending:false})
  ]);
  for(const r of rs)if(r.error)throw r.error;
- model.companies=rs[0].data||[];model.users=rs[1].data||[];model.members=rs[2].data||[];
+ model.companies=rs[0].data||[];model.users=rs[1].data||[];model.members=rs[2].data||[];model.requests=rs[4].data||[];
  model.counts=new Map();$('known-companies').replaceChildren();
  const all=new Set();
  for(const p of rs[3].data||[]){const name=String(p.company||'').trim();if(!name)continue;model.counts.set(name,(model.counts.get(name)||0)+1);all.add(name)}
