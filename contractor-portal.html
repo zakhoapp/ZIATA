@@ -52,7 +52,7 @@ async function load(){
  loading=true;
  $('status').className='c-note';$('status').textContent='زانیاری دهێنە بارکرن…';
  try{
-  const a=await sb.auth.getUser();if(a.error||!a.data.user){location.replace('contractor-login.html');return}
+  const a=await sb.auth.getUser();if(a.error||!a.data.user){location.replace('login.html');return}
   const uid=a.data.user.id, m=await sb.from('ziata_contractor_memberships').select('company_id,enabled').eq('user_id',uid).maybeSingle();
   if(m.error)throw m.error;
   if(!m.data||!m.data.enabled){$('projects').hidden=true;throw Error('دەستهەلاتا ڤی ئەکاونتی بۆ پۆرتالا کومپانیان نەهاتیە چالاککرن.')}
@@ -70,7 +70,7 @@ async function load(){
  }catch(e){$('status').textContent=e.message||'خەلەتیەک د بارکرنێ دا چێبوو';$('status').className='c-error';$('projects-list').replaceChildren()}finally{loading=false}
 }
 $('search').addEventListener('input',render);$('refresh').addEventListener('click',load);
-$('logout').addEventListener('click',async()=>{try{await Promise.race([sb.auth.signOut({scope:'local'}),new Promise((_,reject)=>setTimeout(()=>reject(Error('timeout')),5000))]);}catch(e){console.error(e);$('status').textContent='چوونا دەرڤە سەرنەکەفت؛ دووبارە هەوڵ بدە.';return}location.replace('contractor-login.html')});
+$('logout').addEventListener('click',async()=>{try{await Promise.race([sb.auth.signOut({scope:'local'}),new Promise((_,reject)=>setTimeout(()=>reject(Error('timeout')),5000))]);}catch(e){console.error(e);$('status').textContent='چوونا دەرڤە سەرنەکەفت؛ دووبارە هەوڵ بدە.';return}location.replace('login.html')});
 load();
 setInterval(()=>{if(document.visibilityState==='visible')load()},300000);
 })();
