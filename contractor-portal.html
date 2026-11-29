@@ -46,17 +46,6 @@ function render(){
   card.append(dl,progress);root.append(card);
  }
 }
-async function refreshProgress(){
- const s=await sb.auth.getSession();
- if(s.error||!s.data.session?.access_token)throw Error('Authentication required');
- const res=await fetch(cfg.url.replace(/\\/$/,'')+'/functions/v1/ziata-contractor-progress-sync',{
-  method:'POST',
-  headers:{'Authorization':'Bearer '+s.data.session.access_token,'apikey':cfg.key,'Content-Type':'application/json'}
- });
- const response=await res.json();
- if(!res.ok||!response.ok)throw Error(response.error||'Progress sync failed');
- return response;
-}
 let loading=false;
 async function load(){
  if(loading)return;
@@ -77,21 +66,11 @@ async function load(){
   $('total').textContent=amounts.length?fmt(amounts.reduce((a,b)=>a+Number(b),0)):'—';
   $('status').textContent=state.projects.length?'زانیاریێن پرۆژان ب سەرکەفتی هاتنە بارکرن.':'هێشتا چ پرۆژە ب ڤێ کومپانیێ ڤە نەهاتیە گرێدان.';
   render();
-  $('sync-status').textContent='رێژەیا ئەنجامدانێ دهێتە نویکرن…';
-  refreshProgress().then(async result=>{
-   $('sync-status').textContent=result.refreshed
-     ? 'رێژەیا ئەنجامدانێ ژ Google Sheets هاتە نویکرن ('+fmt(result.matched)+' پرۆژە).'
-     : 'رێژەیا ئەنجامدانێ یا نویکری هەیە؛ دوماهیک Sync: '+new Date(result.last_sync).toLocaleString('en-GB');
-   if(result.refreshed){
-    const latest=await sb.rpc('ziata_contractor_my_projects_v2');
-    if(latest.error)throw latest.error;
-    state.projects=latest.data||[];render();
-   }
-  }).catch(err=>{$('sync-status').textContent='نویکرنا Google Sheets سەرنەکەفت؛ داتایێن Supabase دهێنە پیشاندان. ('+(err.message||'خەلەتی')+')'});
+  $('sync-status').textContent='رێژەیا ئەنجامدانێ ژ Google Sheets هەر ٥ خولەکان دهێتە نویکرن.';
  }catch(e){$('status').textContent=e.message||'خەلەتیەک د بارکرنێ دا چێبوو';$('status').className='c-error';$('projects-list').replaceChildren()}finally{loading=false}
 }
 $('search').addEventListener('input',render);$('refresh').addEventListener('click',load);
-$('logout').addEventListener('click',async()=>{await sb.auth.signOut();location.replace('contractor-login.html')});
+$('logout').addEventListener('click',async()=>{try{await Promise.race([sb.auth.signOut({scope:'local'}),new Promise((_,reject)=>setTimeout(()=>reject(Error('timeout')),5000))]);}catch(e){console.error(e);$('status').textContent='چوونا دەرڤە سەرنەکەفت؛ دووبارە هەوڵ بدە.';return}location.replace('contractor-login.html')});
 load();
 setInterval(()=>{if(document.visibilityState==='visible')load()},300000);
 })();
