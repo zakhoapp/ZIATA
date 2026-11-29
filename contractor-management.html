@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ku" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZIATA | برێڤەبرنا کومپانیان</title><link rel="icon" href="favicon.png"><link rel="stylesheet" href="ziata-contractor.css?v=1"></head>
+<body><header class="c-head"><div class="c-head-inner"><a class="c-brand" href="index.html"><img src="logo.webp" alt="ZIATA"><span><strong>ZIATA | برێڤەبرنا کومپانیان</strong><small>ئیدارا سەربەخۆ یا زاخۆ — کاروبارێن تەکنیکی</small></span></a><a class="c-toplink" href="admin.html">↩ بەشێ ئەدمینی</a></div></header>
+<main class="c-main"><section class="c-card"><p class="c-eyebrow">ZIATA — CONTRACTOR ADMINISTRATION</p><h1>برێڤەبرنا کومپانیێن بەلێندەراتی</h1><p class="c-muted">گرێدانا ئەکاونتێن رێپێدای ب ناڤێ کومپانیا هەبووی د داتابەیسێ پرۆژان دا.</p><p id="msg" role="status" class="c-note">دەستهەلات دهێتە پشکنین…</p></section>
+<div id="app" hidden>
+<section class="c-grid"><div class="c-stat"><strong id="company-count">—</strong><small>کومپانیێن تۆمارکری</small></div><div class="c-stat"><strong id="member-count">—</strong><small>ئەکاونتێن گرێدای</small></div></section>
+<section class="c-card" style="margin-top:19px"><h2>گرێدانا ئەکاونتێ ب کومپانیێ</h2><p class="c-muted">ئەکاونت پێدڤیە بەری نوکە ل Supabase تۆمار بیت. ئەکاونتێن چاوەڕێی ژی دکارن بهێنە گرێدان؛ بەشێ فەرمانبەران ب وی ڤە ناهێتە چالاککرن.</p>
+<form id="assign-form" class="c-form"><div class="c-grid"><label>هەلبژارتنا ئەکاونتی<select id="user-select" class="c-input" required><option value="">ئەکاونتەکێ هەلبژێرە</option></select></label><label>هەلبژارتنا کومپانیێ<select id="company-select" class="c-input" required><option value="">کومپانیەکێ هەلبژێرە</option></select></label></div>
+<button type="submit" class="c-button">پاراستنا گرێدانێ</button></form></section>
+<section class="c-card"><h2>زێدەکرنا کومپانیەکا نوی</h2><p class="c-muted">ناڤێ سەرچاوە پێدڤیە ب تەمامی وەکی خانەیا «company» ل پرۆژەیێن ZIATA بیت.</p>
+<form id="company-form" class="c-form"><div class="c-grid"><label>ناڤێ کومپانیێ<input class="c-input" id="display-name" required placeholder="ناڤێ کومپانیێ"></label><label>ناڤێ کومپانیێ د داتابەیسێ پرۆژان دا<input class="c-input" id="source-name" list="known-companies" required placeholder="ب هەمان شێوەیا تۆمارکری"><datalist id="known-companies"></datalist></label></div><button type="submit" class="c-button secondary">＋ زێدەکرنا کومپانیێ</button></form></section>
+<section class="c-card"><div class="c-section-title"><h2>لیستا کومپانیان</h2><button id="reload" class="c-button secondary">↻ نویکرن</button></div>
+<input type="search" id="filter" class="c-input" placeholder="گەریان ب ناڤێ کومپانیێ" style="margin-bottom:12px">
+<div class="c-table-wrap"><table class="c-table"><thead><tr><th>کومپانی</th><th>ناڤێ د داتابەیسێ دا</th><th>پرۆژە</th><th>بارودۆخ</th><th>کردار</th></tr></thead><tbody id="companies-body"></tbody></table></div></section>
+<section class="c-card"><h2>ئەکاونتێن کومپانیان</h2><div class="c-table-wrap"><table class="c-table"><thead><tr><th>ئەکاونت</th><th>کومپانی</th><th>دەستهەلات</th><th>کردار</th></tr></thead><tbody id="members-body"></tbody></table></div></section>
+</div></main><footer class="c-foot">System Developed by: Eng. Sadeq Peero — Zakho Independent Administration – Media</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="ziata-supabase-config.js"></script>
+<script>
+(function(){
+'use strict';
+const cfg=window.ZIATA_SUPABASE,sb=window.supabase.createClient(cfg.url,cfg.key),$=id=>document.getElementById(id);
+const model={companies:[],users:[],members:[],counts:new Map()};
+function el(tag,text){const e=document.createElement(tag);if(text!=null)e.textContent=String(text);return e}
+function td(tr,value){tr.append(el('td',value))}
+function btn(label,handler){const b=el('button',label);b.type='button';b.className='c-button secondary';b.onclick=handler;return b}
+function message(s,err=false){$('msg').textContent=s;$('msg').className=err?'c-error':'c-note'}
+function setOptions(select,items,fn){const prev=select.value;select.length=1;items.forEach(x=>{const o=el('option',fn(x));o.value=x.id;select.append(o)});select.value=prev}
+async function ensureAdmin(){
+ const r=await sb.auth.getUser();if(r.error||!r.data.user){location.replace('login.html?next=contractor-management.html');return false}
+ const p=await sb.from('profiles').select('is_admin,status').eq('id',r.data.user.id).maybeSingle();
+ if(p.error)throw p.error;if(!p.data||!p.data.is_admin||p.data.status!=='approved')throw Error('بتنێ ئەدمینێن پەسەندکری دشێن ڤی بەشی ببینن.');
+ return true;
+}
+function render(){
+ const names=new Map(model.users.map(u=>[u.id,u.full_name||u.id]));
+ const cmap=new Map(model.companies.map(c=>[c.id,c]));
+ $('company-count').textContent=model.companies.length;$('member-count').textContent=model.members.length;
+ setOptions($('user-select'),model.users.filter(u=>u.id),u=>(u.full_name||u.id)+' — '+u.status);
+ setOptions($('company-select'),model.companies.filter(c=>c.active),c=>c.display_name);
+ const q=$('filter').value.trim().toLocaleLowerCase();const ct=$('companies-body');ct.replaceChildren();
+ for(const c of model.companies.filter(c=>(c.display_name+' '+c.source_company_name).toLocaleLowerCase().includes(q))){
+  const tr=el('tr');td(tr,c.display_name);td(tr,c.source_company_name);td(tr,model.counts.get(c.source_company_name)||0);td(tr,c.active?'چالاک':'راگرتی');
+  const cell=el('td');cell.append(btn(c.active?'راگرتن':'چالاککرن',()=>changeCompany(c,!c.active)));tr.append(cell);ct.append(tr);
+ }
+ const mt=$('members-body');mt.replaceChildren();
+ for(const m of model.members){const tr=el('tr');td(tr,names.get(m.user_id)||m.user_id);td(tr,cmap.get(m.company_id)?.display_name||'—');td(tr,m.enabled?'چالاک':'راگرتی');
+  const cell=el('td');cell.style.whiteSpace='nowrap';cell.append(btn(m.enabled?'راگرتن':'چالاککرن',()=>changeMember(m,!m.enabled)),' ',btn('ژێبرنا گرێدانێ',()=>removeMember(m)));tr.append(cell);mt.append(tr);
+ }
+}
+async function load(){
+ message('زانیاری دهێنە بارکرن…');
+ const rs=await Promise.all([
+  sb.from('ziata_contractor_companies').select('id,display_name,source_company_name,active').order('display_name'),
+  sb.from('profiles').select('id,full_name,status').order('full_name'),
+  sb.from('ziata_contractor_memberships').select('user_id,company_id,enabled').order('created_at',{ascending:false}),
+  sb.from('ziata_advance_projects').select('company').range(0,999)
+ ]);
+ for(const r of rs)if(r.error)throw r.error;
+ model.companies=rs[0].data||[];model.users=rs[1].data||[];model.members=rs[2].data||[];
+ model.counts=new Map();$('known-companies').replaceChildren();
+ const all=new Set();
+ for(const p of rs[3].data||[]){const name=String(p.company||'').trim();if(!name)continue;model.counts.set(name,(model.counts.get(name)||0)+1);all.add(name)}
+ for(const name of [...all].sort()){const op=el('option');op.value=name;$('known-companies').append(op)}
+ render();message('زانیاری ب سەرکەفتی هاتنە نویکرن.');
+}
+async function operation(work){try{message('پاراستن…');await work();await load()}catch(e){message(e.message||'خەلەتیەک چێبوو',true)}}
+async function changeCompany(c,active){await operation(async()=>{const r=await sb.from('ziata_contractor_companies').update({active}).eq('id',c.id);if(r.error)throw r.error})}
+async function changeMember(m,enabled){await operation(async()=>{const r=await sb.from('ziata_contractor_memberships').update({enabled}).eq('user_id',m.user_id);if(r.error)throw r.error})}
+async function removeMember(m){if(!confirm('تو دێ گرێدانا ڤی ئەکاونتی ژ کومپانیێ ژێبەی؟'))return;
+ await operation(async()=>{const r=await sb.from('ziata_contractor_memberships').delete().eq('user_id',m.user_id);if(r.error)throw r.error})}
+$('assign-form').addEventListener('submit',e=>{e.preventDefault();const uid=$('user-select').value,cid=$('company-select').value;if(!uid||!cid)return;
+ operation(async()=>{const r=await sb.from('ziata_contractor_memberships').upsert({user_id:uid,company_id:cid,enabled:true},{onConflict:'user_id'});if(r.error)throw r.error})});
+$('company-form').addEventListener('submit',e=>{e.preventDefault();const display_name=$('display-name').value.trim(),source_company_name=$('source-name').value.trim();if(!display_name||!source_company_name)return;
+ operation(async()=>{const r=await sb.from('ziata_contractor_companies').insert({display_name,source_company_name});if(r.error)throw r.error;$('company-form').reset()})});
+$('filter').addEventListener('input',render);$('reload').addEventListener('click',()=>load().catch(e=>message(e.message,true)));
+(async()=>{try{if(await ensureAdmin()){$('app').hidden=false;await load()}}catch(e){message(e.message||'دەستهەلات نەهاتیە پشتڕاستکرن',true)}})();
+})();
+</script></body></html>
