@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ku" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0E2A47"><title>ZIATA | چاوەڕێی پەسەندکرنا کومپانیێ</title>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="ziata-auth.css?v=33">
+<style>
+body{min-height:100vh;background:#f2f5f9;font-family:Vazirmatn,Tahoma,sans-serif;color:#183a5a}
+.pending-card{width:min(520px,calc(100% - 28px));margin:7vh auto;padding:32px;background:white;border:1px solid #dfe7ef;border-top:5px solid #c7a15d;border-radius:18px;box-shadow:0 12px 38px #153b6012;text-align:center}
+.pending-card img{width:82px;height:auto;max-height:90px;object-fit:contain}
+.pending-card h1{font-size:23px;margin:17px 0 10px}.pending-card p{line-height:2;color:#546879}
+.pending-name{display:block;background:#f4f7fa;border-radius:10px;padding:14px;font-size:18px;color:#123c5b;margin:15px 0;overflow-wrap:anywhere}
+.pending-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:20px}
+.pending-actions button{border-radius:10px;border:1px solid #153e63;background:#153e63;color:white;padding:12px 20px;font:inherit;cursor:pointer}
+.pending-actions button.secondary{background:white;color:#153e63}
+.pending-caption{font-size:12px}
+</style>
+</head>
+<body><main class="pending-card">
+<img src="ziata-logo.png" alt="ZIATA">
+<h1>داخوازا کومپانیێ یا چاوەڕێیە</h1>
+<p>داخوازا تۆمارکرنا کومپانیا تە هاتیە وەرگرتن. ئیدارا کاروبارێن تەکنیکی دێ ناڤێ کومپانیێ پشتڕاست بکەت و ئەکاونتێ تە ب وێ ڤە گرێدەت. تا هینگێ، پرۆژەیێن کومپانیێ ناهێنە پیشاندان.</p>
+<strong class="pending-name" id="requested-company">ناڤێ کومپانیێ دهێتە بارکرن…</strong>
+<p class="pending-caption">پشتی پەسەندکرنێ، دێ ب شێوازەکێ ئۆتۆماتیکی پۆرتالا کومپانیێ بۆ تە ڤەبیت.</p>
+<div class="pending-actions"><button type="button" id="pending-refresh">↻ نویکرنا بارودۆخی</button><button class="secondary" type="button" id="pending-logout">چوونا دەرڤە</button></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="ziata-supabase-config.js"></script>
+<script src="ziata-auth.js?v=128"></script>
+</body></html>
