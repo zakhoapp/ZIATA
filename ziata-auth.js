@@ -99,6 +99,14 @@ if(page==='contractor-pending.html'){
  return;
 }
 
+if(page==='notification.html'){
+ const dest=await accountDestination();
+ if(dest==='contractor-portal.html'){
+  const back=document.querySelector('.zi-v58-back');
+  if(back){back.href='/ZIATA/contractor-portal.html';back.textContent='↩ ڤەگەڕیان بۆ پۆرتالا کومپانیێ';}
+  return;
+ }
+}
 if(!ctx.profile||ctx.profile.status!=='approved'){if(page!=='pending.html'){const dest=await accountDestination();location.replace('/ZIATA/'+dest)}return}
 if(page==='index.html'){const dest=await accountDestination();if(dest==='contractor-portal.html'){location.replace('/ZIATA/'+dest);return}}
 if(page==='pending.html'){location.replace('/ZIATA/index.html');return}
