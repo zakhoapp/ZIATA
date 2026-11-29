@@ -48,3 +48,15 @@ html{scroll-behavior:smooth;scroll-padding-top:85px}body{font-family:Vazirmatn,T
 .c-progress-track{margin-top:10px;height:10px;border-radius:99px;background:#dee7ed;overflow:hidden;direction:ltr}
 .c-progress-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#c79b46,#19866c);transition:width .35s ease}
 @media(prefers-reduced-motion:reduce){.c-progress-fill{transition:none}}
+
+
+/* Contractor announcements V3 */
+.c-notification-list{display:grid;gap:12px;margin-top:12px}
+.c-notification{border:1px solid var(--line);border-radius:13px;background:#fff;padding:16px 18px;box-shadow:0 3px 12px #1429440a}
+.c-notification.unread{background:#f2f8ff;border-right:4px solid var(--gold)}
+.c-notification strong{display:block;font-size:15px;overflow-wrap:anywhere}
+.c-notification small{display:block;margin-top:2px;color:#6d8092;font-size:11px}
+.c-notification p{line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0}
+.c-notification-actions{display:flex;gap:10px;flex-wrap:wrap}
+.c-notification-actions .c-button{font-size:12px;padding:7px 13px}
+@media(max-width:600px){#contractor-notifications .c-section-title{align-items:flex-start}#contractor-push-enable{width:100%}}
