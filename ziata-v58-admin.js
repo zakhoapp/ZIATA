@@ -122,7 +122,7 @@ async function init(){
    form.reset();clearImage();selectedUsers.clear();selectedCompanies.clear();
    drawUsers();drawCompanies();displayPicker();
   }catch(e){
-   if(uploadedPath){try{await window.ziataSB.storage.from(IMAGE_BUCKET).remove([uploadedPath]);}catch(_){/* retain primary error */}}
+   // Leave uploaded image intact: the request may have been saved before a network error.
    $('zi-v58-result').textContent='خەلەتی: '+e.message;
   }
   finally{btn.disabled=false;}
