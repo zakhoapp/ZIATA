@@ -1,4 +1,4 @@
-/* ZIATA V54 — targeted notification navigation; no private data caching. */
+/* ZIATA V55 — announcement images; targeted navigation; no private data caching. */
 self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
 
@@ -53,8 +53,17 @@ self.addEventListener('push', event => {
   const title = String(payload.title || 'ZIATA');
   const body = String(payload.body || 'ئاگەهداریەکا نوی');
   const target = notificationTarget(payload);
+  let image;
+  try {
+    const asset = new URL(String(payload.image || ''));
+    if (asset.origin === 'https://sifiezyovmihfjrbjqep.supabase.co' &&
+        asset.pathname.startsWith('/storage/v1/object/public/ziata-announcement-images/')) {
+      image = asset.href;
+    }
+  } catch (_) { /* Images are optional; keep text-only notifications working. */ }
   event.waitUntil(self.registration.showNotification(title, {
     body,
+    ...(image ? {image} : {}),
     icon: '/ZIATA/icons/icon-192.png?v=63',
     badge: '/ZIATA/icons/icon-192.png?v=63',
     tag: 'ziata-' + (payload.notification_id || Date.now()),
